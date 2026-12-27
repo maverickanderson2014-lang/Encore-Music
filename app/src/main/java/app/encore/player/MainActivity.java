@@ -158,7 +158,7 @@ public final class MainActivity extends Activity {
         t.addView(i, new LinearLayout.LayoutParams(dp(23), dp(23)));
         TextView n = text(name, 11, 0xFFD0D0D0);
         n.setPadding(0, dp(4), 0, 0);
-        t.addView(n);
+        t.addView(n, new LinearLayout.LayoutParams(-2, -2));
         t.setContentDescription(name);
         press(t, 0, tap);
         b.addView(t, new LinearLayout.LayoutParams(0, -1, 1));

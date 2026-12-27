@@ -5,7 +5,7 @@ on:
     paths: ["app/**", "ci/**", "*.kts", "gradle.properties", ".github/workflows/build.yml"]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write # only for the test-results branch
 jobs:
   page:
     runs-on: ubuntu-latest
@@ -57,3 +57,11 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: shots, path: shots }
+      - name: Keep the pictures and the unsigned app on the test-results branch
+        if: always()
+        run: |
+          mkdir res && cp -r shots Encore-unsigned.apk res/ && cd res
+          git init -q -b test-results
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Test results of ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" test-results

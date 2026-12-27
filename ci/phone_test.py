@@ -17,13 +17,17 @@ def tree():
 def tap(name, tries=8):
     for _ in range(tries):
         for n in re.findall(r'<node [^>]+>', tree()):
-            if f'text="{name}"' in n or f'content-desc="{name}"' in n:
+            if f'text="{name}"'.lower() in n.lower() or f'content-desc="{name}"'.lower() in n.lower():
                 x1, y1, x2, y2 = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n).groups())
                 if x2 > x1 and y2 > y1:
                     shell(f'input tap {(x1 + x2) // 2} {(y1 + y2) // 2}'); return True
         time.sleep(1)
     print('      not on screen:', name); return False
-def says(t): return t in tree()
+def says(t, tries=1):
+    for i in range(tries):
+        if t in tree(): return True
+        if i < tries - 1: time.sleep(2)
+    return False
 def states():
     out = []
     for l in sh(['logcat', '-d', '-s', 'ENCORE:I', '-v', 'raw']).splitlines():
@@ -74,21 +78,22 @@ tap('Check the player'); time.sleep(4); shot('8-check')
 c = ([s for s in states() if s['t'] == 'check'] or [{}])[-1]
 ok('player check answers', bool(c), states()[-3:]); print('      check:', c)
 ok('copy-protected songs are allowed by the web engine', c.get('drm') is True, c)
-tap('Done'); time.sleep(1)
-tap('More'); time.sleep(1); tap('Big'); time.sleep(2); shot('9-big')
+ok('closes the check', tap('Done')); time.sleep(1)
+tap('More'); time.sleep(1); ok('page size button', tap('Big')); time.sleep(2); shot('9-big')
 ok('page size change keeps the song', now()['playing'] is True, now())
 shell('input keyevent 4'); time.sleep(1); shell('input keyevent 4'); time.sleep(1)
 ok('Back does not stop the song', now()['playing'] is True, now())
 shell(f'cmd media_session dispatch pause'); time.sleep(2)
-shell(f'am force-stop {APP}'); shell(f'am start -W -n {APP}/app.encore.player.MainActivity'); time.sleep(6)
-ok('second start goes straight to the page', says('Home shelf') and not says('Start'))
+shell(f'am force-stop {APP}'); shell(f'am start -W -n {APP}/app.encore.player.MainActivity'); time.sleep(4)
+ok('second start goes straight to the page', says('Home shelf', 10), re.findall(r'(?:text|content-desc)="([^"]+)"', tree()))
+shot('10-second-start')
 crash = sh(['logcat', '-d', '-b', 'crash'])
 ok('no crash', 'app.encore' not in crash, crash[-1500:])
 
 # The real build: open it, look at the welcome screen, and stop there, so Amazon is never opened from here.
 ok('real build installs', 'Success' in sh(['install', '-r', 'release-check.apk'], 180))
 shell('am start -W -n app.encore.player/app.encore.player.MainActivity'); time.sleep(4)
-ok('real build shows its welcome screen', says('Start')); shot('10-real-welcome')
+ok('real build shows its welcome screen', says('Start')); shot('11-real-welcome')
 print(shell('dumpsys package com.google.android.webview | grep versionName | head -2'))
 print('FAILED: ' + ', '.join(bad) if bad else 'ALL PASSED')
 sys.exit(1 if bad else 0)

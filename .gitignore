@@ -3,3 +3,7 @@ build/
 local.properties
 *.jks
 *.keystore
+check.p12
+*.p12
+out/
+shots/

@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: npm install --no-save playwright@1.56.1 && npx playwright install --with-deps chromium
+      - run: npm install --no-save playwright@1.66.1 && npx playwright install --with-deps chromium
       - run: node ci/js-test.mjs
   build:
     runs-on: ubuntu-latest
@@ -29,7 +29,8 @@ jobs:
           cp app/build/outputs/apk/trial/app-trial.apk out/trial.apk
           BT=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
           $BT/zipalign -f 4 out/Encore-unsigned.apk out/release-check.apk
-          $BT/apksigner sign --ks ~/.android/debug.keystore --ks-pass pass:android out/release-check.apk
+          keytool -genkeypair -keystore check.p12 -storetype PKCS12 -storepass android -alias c -keyalg RSA -dname CN=check
+          $BT/apksigner sign --ks check.p12 --ks-pass pass:android out/release-check.apk
           ls -l out
       - uses: actions/upload-artifact@v4
         with: { name: apks, path: out }
